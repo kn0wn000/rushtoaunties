@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rush to Aunties House</title>
+<meta name="claude:search" content="An arcade street racing game for phones and computers. Steer, drift, fire nitro and jump ramps against rival cars, then spend coins on faster invented cars. Pseudo-3D neon dusk look.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--ink:#fff;--bg:#1b1440;--hot:#ff3d81;--gold:#ffc531;--cyan:#35e0ff;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:600 16px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#g{position:relative;height:100%;max-width:560px;margin:auto}canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;text-shadow:0 2px 4px #000;font-size:18px}
+#pad{position:absolute;bottom:12px;left:10px;right:10px;display:flex;gap:8px}
+button{font:inherit;color:var(--ink);border:2px solid #ffffff66;background:#0008;border-radius:14px;padding:14px;touch-action:none}
+#pad button{flex:1;height:72px;font-size:20px}
+#menu{position:absolute;inset:0;background:#1b1440ee;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px;overflow:auto}
+h1{margin:0;font:italic 900 42px system-ui,sans-serif;color:var(--gold);text-shadow:3px 3px 0 var(--hot)}
+p{margin:0}.car{text-align:left;display:flex;justify-content:space-between}.car.on{border-color:var(--cyan);background:#35e0ff33}
+#go{background:var(--hot);font-size:22px}
+</style></head><body><div id="g"><canvas id="c"></canvas><div id="hud"></div>
+<div id="pad"><button data-k="l" aria-label="Steer left">◀</button><button data-k="r" aria-label="Steer right">▶</button><button data-k="d">Drift</button><button data-k="n">Nitro</button></div>
+<div id="menu"></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+const CARS=[['Hit Charger',0,210,1,'#ff3d81',[.34,.22,1,1]],['Rolled Royal',300,240,1.15,'#35e0ff',[.4,.33,1.2,1.08]],['Small Coop',900,275,1.25,'#ffc531',[.42,.34,1.15,.78]],['Yoda Rav5',2200,320,1.4,'#8cff66',[.47,.41,1.5,.95]]];
+let save={coins:0,own:[0],car:0};try{Object.assign(save,JSON.parse(localStorage.rr||'{}'))}catch(e){}
+const store=()=>{try{localStorage.rr=JSON.stringify(save)}catch(e){}};
+const LEN=60000,keys={};let W,H,s=null,last=0;
+function size(){W=cv.width=cv.clientWidth;H=cv.height=cv.clientHeight}addEventListener('resize',size);size();
+for(const b of document.querySelectorAll('#pad button')){const set=v=>e=>{e.preventDefault();keys[b.dataset.k]=v};b.onpointerdown=set(1);b.onpointerup=b.onpointercancel=b.onpointerleave=set(0)}
+const map={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'d',ArrowUp:'n',' ':'n'};
+onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1};onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
+function menu(msg){$('menu').style.display='flex';$('menu').innerHTML=`<h1>Rush to Aunties House</h1><p>${msg||'Beat 5 rivals to the finish.'}</p><p>Coins: ${save.coins}</p>`+CARS.map((c,i)=>`<button class="car ${i==save.car?'on':''}" data-i="${i}"><span style="color:${c[4]}">${c[0]}</span><span>${c[2]} km/h · ${save.own.includes(i)?'owned':c[1]+' coins'}</span></button>`).join('')+'<button id="go">Race</button>';
+for(const b of document.querySelectorAll('.car'))b.onclick=()=>{const i=+b.dataset.i;if(!save.own.includes(i)){if(save.coins<CARS[i][1])return menu('Not enough coins yet. Race to earn more.');save.coins-=CARS[i][1];save.own.push(i)}save.car=i;store();menu()};
+$('go').onclick=()=>{sound();start()}}
+let ac,o1,o2,vol,lp;
+function sound(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();vol=ac.createGain();vol.gain.value=0;lp=ac.createBiquadFilter();lp.connect(vol);vol.connect(ac.destination);o1=ac.createOscillator();o2=ac.createOscillator();o1.type='sawtooth';o2.type='square';o1.connect(lp);o2.connect(lp);o1.start();o2.start()}ac.resume()}catch(e){}}
+function rev(){if(!vol)return;const t=ac.currentTime,v=s?s.v:0,f=45+(v%70)*1.3+v*.25+(s&&keys.n&&s.n>0?40:0);o1.frequency.setTargetAtTime(f,t,.04);o2.frequency.setTargetAtTime(f*.503,t,.04);lp.frequency.setTargetAtTime(300+v*4,t,.05);vol.gain.setTargetAtTime(s&&!document.hidden?.09:0,t,.08)}
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+function start(){$('menu').style.display='none';const items=[];for(let z=2500;z<LEN-1500;z+=900){const r=Math.random();items.push({z:z,x:Math.random()*1.6-.8,t:r<.35?'n':r<.65?'c':r<.8?'j':'t'})}
+s={z:0,x:0,v:0,n:40,air:0,coins:0,t:0,cd:3,items,riv:[0,1,2,3,4].map(i=>({z:300+i*250,x:(i%3-1)*.55,v:165+i*14+Math.random()*10,col:['#e8e8f0','#ff7a2f','#a06bff','#2fd6a0','#ff4d4d'][i]}))}}
+const curve=z=>Math.sin(z/3100)*.8+Math.sin(z/1300)*.35;
+function step(dt){if(s.cd>0){s.cd-=dt;return}s.t+=dt;const c=CARS[save.car],boost=keys.n&&s.n>0;
+let top=c[2]*(boost?1.35:1);if(Math.abs(s.x)>1.05&&!s.air)top=90;
+s.v+=(top-s.v)*Math.min(1,dt*(boost?2.5:.8)*c[3]);if(boost)s.n=Math.max(0,s.n-30*dt);
+const dir=(keys.r?1:0)-(keys.l?1:0),dr=keys.d&&dir&&!s.air;
+s.x+=dir*dt*(dr?2.2:1.3)*c[3]*(s.air?.3:1)-curve(s.z)*dt*s.v/420*(dr?.4:1);
+if(dr){s.n=Math.min(100,s.n+18*dt);s.v*=1-.08*dt}
+s.x=Math.max(-1.5,Math.min(1.5,s.x));const old=s.z;s.z+=s.v*dt*4;s.air=Math.max(0,s.air-dt);
+for(const i of s.items)if(!i.done&&i.z>old&&i.z<=s.z&&Math.abs(i.x-s.x)<.32){i.done=1;if(i.t=='n')s.n=Math.min(100,s.n+35);else if(i.t=='c')s.coins+=25;else if(i.t=='j'){s.air=1.2;s.n=Math.min(100,s.n+20)}else if(!s.air)s.v*=.45;else i.done=0}
+for(const r of s.riv){r.z+=r.v*dt*4;if(!s.air&&Math.abs(r.z-s.z)<60&&Math.abs(r.x-s.x)<.3){s.v*=.93;s.x+=s.x>r.x?.06:-.06}}
+if(s.z>=LEN){const p=1+s.riv.filter(r=>r.z>s.z).length,won=s.coins+[300,200,140,90,60,40][p-1];save.coins+=won;store();const t=s.t.toFixed(1);s=null;menu(`You finished ${p} of 6 in ${t} s and earned ${won} coins.`)}}
+function poly(col,...p){x.fillStyle=col;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()}
+function car(cx,cy,w,col,flame,[b,u,tall,wide]=[.34,.22,1,1]){w*=wide;const h=w*.5,R=(c,a,b,d,e)=>{x.fillStyle=c;x.fillRect(cx+a*w,cy+b*h,d*w,e*h)};
+R('#0006',-.55,-.05,1.1,.15);R('#111',-.5,-.3,.2,.34);R('#111',.3,-.3,.2,.34);
+poly(col,cx-w*.5,cy-h*.12,cx-w*.46,cy-h*.6,cx+w*.46,cy-h*.6,cx+w*.5,cy-h*.12);
+const top=cy-h*(.58+.42*tall);
+poly(col,cx-w*b,cy-h*.58,cx-w*u,top,cx+w*u,top,cx+w*b,cy-h*.58);
+poly('#14102a',cx-w*(b-.07),cy-h*.62,cx-w*(u-.03),top+h*.07,cx+w*(u-.03),top+h*.07,cx+w*(b-.07),cy-h*.62);
+R('#ff2030',-.42,-.48,.24,.1);R('#ff2030',.18,-.48,.24,.1);
+if(flame){R('#35e0ff',-.24,-.14,.1,.2+Math.random()*.3);R('#35e0ff',.14,-.14,.1,.2+Math.random()*.3)}}
+function draw(){const hz=H*.36,g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#1b1440');g.addColorStop(1,'#ff7a5c');x.fillStyle=g;x.fillRect(0,0,W,hz);
+const z=s?s.z:0,px=s?s.x:0;x.fillStyle='#2a1c55';for(let i=0;i<14;i++){const h=20+(i*53%70);x.fillRect(((i*71-curve(z)*60)%(W+60)+W+60)%(W+60)-40,hz-h,34,h)}
+const D=120,proj=d=>{const k=D/(d+D),t=1-k;return{k,y:hz+(H*.82-hz)*k,c:W/2+curve(z+600)*t*t*W*.6-px*W*.7*k,w:W*.75*k}};
+for(let y=hz;y<H;y+=3){const k=Math.max(.02,(y-hz)/(H*.82-hz)),d=D/k-D,p=proj(d),b=Math.floor((z+d)/150)%2;
+x.fillStyle=b?'#23174a':'#2b1d58';x.fillRect(0,y,W,4);x.fillStyle=b?'#ff3d81':'#fff';x.fillRect(p.c-p.w*1.1,y,p.w*2.2,4);x.fillStyle='#3a3750';x.fillRect(p.c-p.w,y,p.w*2,4);
+if(b){x.fillStyle='#cfcbe8';for(const l of[-.33,.33])x.fillRect(p.c+p.w*l-p.k*3,y,p.k*6,4)}
+if(Math.abs(z+d-LEN)<60){x.fillStyle='#ffc531';x.fillRect(p.c-p.w,y,p.w*2,4)}}
+if(!s)return;
+const obj=[...s.items.filter(i=>!i.done),...s.riv].filter(o=>o.z-z>-30&&o.z-z<3000).sort((a,b)=>b.z-a.z);
+for(const o of obj){const p=proj(Math.max(0,o.z-z)),ox=p.c+o.x*p.w,w=p.w*.42;
+if(o.col)car(ox,p.y,w,o.col);else if(o.t=='j')poly('#ffc531',ox-w*.7,p.y,ox-w*.5,p.y-w*.35,ox+w*.5,p.y-w*.35,ox+w*.7,p.y);
+else if(o.t=='t'){poly('#ff7a2f',ox-w*.3,p.y,ox,p.y-w*.7,ox+w*.3,p.y)}
+else{x.fillStyle=o.t=='n'?'#35e0ff':'#ffc531';x.beginPath();x.arc(ox,p.y-w*.3,w*.22,0,7);x.fill()}}
+const lift=s.air?Math.sin((1.2-s.air)/1.2*Math.PI):0,w=W*.34;
+x.save();x.translate(W/2,H*.82-lift*H*.14-w*.2);if(s.air)x.rotate((1.2-s.air)/1.2*Math.PI*2);car(0,w*.2,w,CARS[save.car][4],keys.n&&s.n>0,CARS[save.car][5]);x.restore();
+x.fillStyle='#0008';x.fillRect(12,38,140,10);x.fillStyle='#35e0ff';x.fillRect(12,38,s.n*1.4,10);
+x.fillStyle='#ffc531';x.fillRect(0,0,W*s.z/LEN,4);
+if(s.cd>0){x.fillStyle='#fff';x.font='italic 900 90px system-ui';x.textAlign='center';x.fillText(Math.ceil(s.cd),W/2,H*.3)}}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(s)step(dt);rev();draw();
+$('hud').innerHTML=s?`<span>${1+s.riv.filter(r=>r.z>s.z).length}/6</span><span>${Math.round(s.v)} km/h</span><span>${s.coins} coins</span>`:'';requestAnimationFrame(loop)}
+menu();requestAnimationFrame(loop);
+</script></body></html>
